@@ -40,6 +40,10 @@ r-ggplot2 = "3.4.*"
 r-pheatmap = "1.0.*"
 r-readr = "*"
 r-dplyr = "*"
+# tximport(type = "salmon") reads Salmon's inferential replicates with jsonlite
+# unless dropInfReps = TRUE. The course code always drops them, but a student who
+# writes the call themselves would otherwise hit "requires package jsonlite".
+r-jsonlite = "*"
 
 # --- SESSION 3: Read Mapping & Variant Calling ---
 [feature.polimorfizmi1.dependencies]
