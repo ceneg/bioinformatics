@@ -8,8 +8,11 @@
 # who has the key, can run it.
 #
 # Usage (instructor):
-#   pixi run test-extended <KEY>
-#   bash tests/test_extended.sh <KEY>
+#   pixi run test-extended          # then type the key at the hidden prompt
+#   VAJE_KEY=... pixi run test-extended   (non-interactive)
+#
+# Never pass the key as an argument: other users can read it with `ps`
+# (it still works, with a warning).
 #
 # This test is not meant for students: to verify their installation they run
 # `pixi run test`, which is public and needs no key.
@@ -20,16 +23,20 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
 ENC="tests/test_extended.sh.enc"
-KEY="${1:-${VAJE_KEY:-}}"
+# shellcheck source=tests/lib_key.sh
+source tests/lib_key.sh
+KEY="$(read_key "${1:-}")"
 
 if [ -z "$KEY" ]; then
     cat >&2 <<'EOF'
 ==========================================================
   RAZŠIRJENI TEST JE ZAKLENJEN
 ==========================================================
-Ta test je namenjen učitelju in zahteva ključ:
+Ta test je namenjen učitelju in zahteva ključ. Zaženite
 
-    pixi run test-extended <KLJUC>
+    pixi run test-extended
+
+in ključ vnesite, ko vas skripta vpraša zanj.
 
 Za preverjanje svoje namestitve uporabite javni test, ki
 ključa ne potrebuje:
@@ -55,7 +62,7 @@ chmod 600 "$TMP"
 cleanup() { rm -f "$TMP"; }
 trap cleanup EXIT INT TERM
 
-if ! openssl enc -aes-256-cbc -pbkdf2 -a -d -in "$ENC" -out "$TMP" -pass pass:"$KEY" 2>/dev/null; then
+if ! VAJE_KEY="$KEY" openssl enc -aes-256-cbc -pbkdf2 -a -d -in "$ENC" -out "$TMP" -pass env:VAJE_KEY 2>/dev/null; then
     echo "[NAPAKA] Napačen ključ — testa ni mogoče odkleniti." >&2
     exit 3
 fi
@@ -68,5 +75,7 @@ if ! head -n 1 "$TMP" | grep -q '^#!/usr/bin/env bash'; then
 fi
 
 # The script runs from a temporary file, so pass the repository path explicitly.
+# Run it without the key in its environment, so no child process inherits it.
 export VAJE_REPO_ROOT="$REPO_ROOT"
-bash "$TMP"
+unset KEY
+env -u VAJE_KEY bash "$TMP"

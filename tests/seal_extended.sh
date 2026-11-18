@@ -14,7 +14,8 @@
 # copy goes stale.
 #
 # Usage:
-#   bash tests/seal_extended.sh <KEY>
+#   bash tests/seal_extended.sh     # then type the key at the hidden prompt
+#   VAJE_KEY=... bash tests/seal_extended.sh
 #
 set -euo pipefail
 
@@ -24,9 +25,11 @@ cd "$REPO_ROOT"
 SRC="tests/test_extended_src.sh"
 ENC="tests/test_extended.sh.enc"
 
-KEY="${1:-${VAJE_KEY:-}}"
+# shellcheck source=tests/lib_key.sh
+source tests/lib_key.sh
+KEY="$(read_key "${1:-}")"
 if [ -z "$KEY" ]; then
-    echo "Uporaba: bash tests/seal_extended.sh <KLJUC>" >&2
+    echo "Uporaba: bash tests/seal_extended.sh  (ključ vnesite, ko vas vpraša zanj)" >&2
     exit 2
 fi
 
@@ -43,12 +46,15 @@ if ! bash -n "$SRC"; then
     exit 1
 fi
 
-openssl enc -aes-256-cbc -pbkdf2 -a -salt -in "$SRC" -out "$ENC" -pass pass:"$KEY"
+# Encrypt into a temporary file and replace the committed copy only once the
+# result is verified, so a failure never leaves a broken .enc behind.
+NEW="$(mktemp "$ENC.XXXXXX")"
+TMP="$(mktemp)"
+trap 'rm -f "$TMP" "$NEW"' EXIT
+VAJE_KEY="$KEY" openssl enc -aes-256-cbc -pbkdf2 -a -salt -in "$SRC" -out "$NEW" -pass env:VAJE_KEY
 
 # Verify the result really decrypts back to the original.
-TMP="$(mktemp)"
-trap 'rm -f "$TMP"' EXIT
-if ! openssl enc -aes-256-cbc -pbkdf2 -a -d -in "$ENC" -out "$TMP" -pass pass:"$KEY" 2>/dev/null; then
+if ! VAJE_KEY="$KEY" openssl enc -aes-256-cbc -pbkdf2 -a -d -in "$NEW" -out "$TMP" -pass env:VAJE_KEY 2>/dev/null; then
     echo "[NAPAKA] Šifrirane datoteke ni mogoče odšifrirati nazaj." >&2
     exit 1
 fi
@@ -56,6 +62,8 @@ if ! cmp -s "$SRC" "$TMP"; then
     echo "[NAPAKA] Odšifrirana vsebina se ne ujema z izvirnikom." >&2
     exit 1
 fi
+chmod 644 "$NEW"
+mv -f "$NEW" "$ENC"
 
 echo "[OK] $SRC -> $ENC ($(wc -c < "$ENC") bajtov), preverjeno z odšifriranjem."
 echo "     Ne pozabite v git dodati $ENC (izvorne datoteke NE)."
