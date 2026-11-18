@@ -46,6 +46,15 @@ if ! bash -n "$SRC"; then
     exit 1
 fi
 
+# Where the manuals are authored, the solutions in the source must be the printed
+# ones (docs/instructor/sync_test_solutions.py); never seal a test that drifted.
+if [ -d docs/instructor ]; then
+    if ! python3 docs/instructor/sync_test_solutions.py --check; then
+        echo "[NAPAKA] Test ne izvaja natisnjenih rešitev. Zaklepanje prekinjeno." >&2
+        exit 1
+    fi
+fi
+
 # Encrypt into a temporary file and replace the committed copy only once the
 # result is verified, so a failure never leaves a broken .enc behind.
 NEW="$(mktemp "$ENC.XXXXXX")"

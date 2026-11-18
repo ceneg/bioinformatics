@@ -84,6 +84,21 @@ class SealLoader(unittest.TestCase):
         self.assertEqual(self.enc.read_bytes(), before)
         self.assertEqual(list(self.tests.glob("test_extended.sh.enc.*")), [])
 
+    def test_7_solution_drift_is_refused(self) -> None:
+        self.seal()
+        before = self.enc.read_bytes()
+        tool = self.root / "docs" / "instructor" / "sync_test_solutions.py"
+        tool.parent.mkdir(parents=True)
+        tool.write_text("import sys\nprint('drift')\nsys.exit(1)\n", encoding="utf-8")
+        self.src.write_text(SOURCE + "echo changed\n", encoding="utf-8")
+        r = self.run_script("seal_extended.sh", key=KEY)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("drift", r.stdout)
+        self.assertEqual(self.enc.read_bytes(), before)
+        tool.write_text("print('[OK]')\n", encoding="utf-8")
+        self.assertEqual(self.run_script("seal_extended.sh", key=KEY).returncode, 0)
+        self.assertNotEqual(self.enc.read_bytes(), before)
+
     def test_6_key_with_space_and_dollar_round_trips(self) -> None:
         self.seal()
         r = self.run_script("test_extended.sh", key=KEY)
