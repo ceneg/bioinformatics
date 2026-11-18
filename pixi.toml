@@ -87,3 +87,4 @@ qiime2 = { features = ["qiime2"], no-default-feature = true }
 [tasks]
 test = "bash tests/test_env.sh"
 test-extended = "bash tests/test_extended.sh"
+test-unit = "python -m unittest discover -s tests/unit -v"

@@ -12,7 +12,15 @@ logs/
 .agent/
 .roo/
 memory.md
+memory_history_archive.md
 coding_standards.md
 README.private.md
 scripts/data_generation/
 tests/test_extended_src.sh
+
+# Agent setup (2026-10-01): shared agent config is committed; per-user state is not
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Agent state: dev/memory.md (short index), notes and log. Local only.
+dev/
