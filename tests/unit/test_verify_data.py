@@ -62,7 +62,10 @@ class Fixture(unittest.TestCase):
             self.git("add", "data")
             self.git("commit", "-q", "-m", "fixture")
         self._patches = [mock.patch.object(vd, "REPO_ROOT", self.root),
-                         mock.patch.object(vd, "DATA_DIR", self.data)]
+                         mock.patch.object(vd, "DATA_DIR", self.data),
+                         mock.patch.object(vd, "EXPECTED_FASTQ", {"session1": 2}),
+                         mock.patch.object(vd, "REQUIRED_INPUTS",
+                                           ("session4/population_structure.vcf",))]
         for p in self._patches:
             p.start()
 
@@ -165,6 +168,17 @@ class TestOutsideGit(Fixture):
             self.run_quiet(vd.main)
         self.assertEqual(cm.exception.code, 1)
 
+    def test_08b_complete_fixture_passes(self) -> None:
+        with self.assertRaises(SystemExit) as cm:
+            self.run_quiet(vd.main)
+        self.assertEqual(cm.exception.code, 0)
+
+    def test_08c_missing_required_input_fails(self) -> None:
+        self.vcf.unlink()
+        ok, out = self.run_quiet(vd.verify_completeness)
+        self.assertFalse(ok)
+        self.assertIn("population_structure.vcf is missing", out)
+
     def test_09_low_depth_threshold_table(self) -> None:
         raw = self.data / "session5" / "raw_reads"
         raw.mkdir(parents=True)
@@ -189,16 +203,6 @@ class TestOutsideGit(Fixture):
     def test_10c_valid_vcf_passes(self) -> None:
         ok, _ = self.run_quiet(vd.verify_vcf)
         self.assertTrue(ok)
-
-
-# Phase 0 records the defects; Phase 1 (B5) fixes them and removes these markers.
-for _name in ("test_04_failed_restore_is_not_reported_as_restored",
-              "test_05_staged_new_file_does_not_block_restore",
-              "test_06_git_failure_is_not_nothing_to_check"):
-    setattr(TestRepairInGit, _name, unittest.expectedFailure(getattr(TestRepairInGit, _name)))
-for _name in ("test_07_truncated_gzip_fails_without_raising",
-              "test_08_missing_session_dir_fails"):
-    setattr(TestOutsideGit, _name, unittest.expectedFailure(getattr(TestOutsideGit, _name)))
 
 
 if __name__ == "__main__":
