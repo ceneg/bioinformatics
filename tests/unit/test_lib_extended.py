@@ -56,6 +56,13 @@ class LibExtended(unittest.TestCase):
         self.assertTrue((self.root / "data/session2/CTL_rep1/quant.sf").is_file())
         self.assertIn("Removed 0 path(s)", r.stdout)
 
+    def test_2b_repository_root_is_never_removed(self) -> None:
+        (self.root / "stray.txt").write_text("x")
+        r = self.bash("load_tracked_paths\nremove_artifacts './' '.'")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue((self.root / "stray.txt").is_file())
+        self.assertIn("Removed 0 path(s)", r.stdout)
+
     def test_3_empty_tracked_list_deletes_nothing(self) -> None:
         with tempfile.TemporaryDirectory() as other:
             target = pathlib.Path(other) / "spades_out"

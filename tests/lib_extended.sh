@@ -8,6 +8,9 @@
 # tests/unit/test_lib_extended.py exercise them without the key.
 #
 # Every function assumes the current directory is the repository root.
+#
+# The extended test must also run on macOS, where /usr/bin/env bash is Apple's
+# Bash 3.2 and the tools are BSD: no associative arrays, mapfile or mv -T here.
 
 # The sealed test requires this exact value, so an old .enc never runs against
 # a library whose functions it does not expect (or the other way round).
@@ -26,6 +29,12 @@ _pid_alive() {
     ps -p "$pid" >/dev/null 2>&1
 }
 
+# Rename directory SRC to DST with rename(2), which fails if DST is a non-empty
+# directory. This is GNU mv -T; BSD mv would move SRC into an existing DST.
+_rename_dir() {
+    python3 -c 'import os, sys; os.rename(sys.argv[1], sys.argv[2])' "$1" "$2" 2>/dev/null
+}
+
 # Take the lock DIR. Returns 0 on success, 4 if a live process holds it.
 # The pid file is written into a temporary directory that is then renamed onto
 # DIR, so the lock never exists without its pid file.
@@ -35,7 +44,7 @@ acquire_lock() {
     for attempt in 1 2; do
         tmp="$(mktemp -d "${dir}.new.XXXXXX")" || return 1
         echo "$$" > "$tmp/pid"
-        if mv -T "$tmp" "$dir" 2>/dev/null; then
+        if _rename_dir "$tmp" "$dir"; then
             return 0
         fi
         rm -rf "$tmp"
@@ -64,38 +73,47 @@ release_lock() {
 # Tracked-file guard and cleanup
 # ----------------------------------------------------------------------
 
-declare -gA TRACKED_PATHS=()
-declare -gA _TRACKED_DIRS=()
+# Every tracked file and every directory above one, each on its own line, with a
+# newline at both ends, so a lookup is one literal match (Bash 3.2 has no
+# associative arrays). _TRACKED_COUNT counts the files only.
+_TRACKED_SET=$'\n'
+_TRACKED_COUNT=0
 
-# Fill TRACKED_PATHS with every git-tracked path. Returns 1 if the list is empty
+# Fill the set with every git-tracked path. Returns 1 if the list is empty
 # (for example when this is not a git repository), so callers can refuse to delete.
 load_tracked_paths() {
-    TRACKED_PATHS=()
-    _TRACKED_DIRS=()
+    _TRACKED_SET=$'\n'
+    _TRACKED_COUNT=0
     local f d
     while IFS= read -r -d '' f; do
         [ -n "$f" ] || continue
-        TRACKED_PATHS["$f"]=1
+        _TRACKED_SET="$_TRACKED_SET$f"$'\n'
+        _TRACKED_COUNT=$((_TRACKED_COUNT + 1))
         d="$f"
         while [[ "$d" == */* ]]; do
             d="${d%/*}"
-            _TRACKED_DIRS["$d"]=1
+            # A directory already listed has its parents listed too.
+            case "$_TRACKED_SET" in *$'\n'"$d"$'\n'*) break ;; esac
+            _TRACKED_SET="$_TRACKED_SET$d"$'\n'
         done
     done < <(git ls-files -z 2>/dev/null || true)
-    [ "${#TRACKED_PATHS[@]}" -gt 0 ]
+    [ "$_TRACKED_COUNT" -gt 0 ]
 }
 
 # True when the path, or anything inside it, is tracked by git.
 is_protected() {
     local p="${1#./}"
     p="${p%/}"
-    [ -n "${TRACKED_PATHS[$p]:-}" ] || [ -n "${_TRACKED_DIRS[$p]:-}" ]
+    # The repository root holds everything: "./" or "." must never be removed.
+    case "$p" in ""|.) return 0 ;; esac
+    case "$_TRACKED_SET" in *$'\n'"$p"$'\n'*) return 0 ;; esac
+    return 1
 }
 
 # Remove every existing, unprotected path matching the glob patterns.
 # Returns 1, deleting nothing, if the tracked list is empty.
 remove_artifacts() {
-    if [ "${#TRACKED_PATHS[@]}" -eq 0 ]; then
+    if [ "$_TRACKED_COUNT" -eq 0 ]; then
         echo "[ERROR] The git file list is empty; refusing to delete anything." >&2
         return 1
     fi
@@ -128,8 +146,9 @@ snapshot_tree() {
 leftovers() {
     local base="$1" cur="$2"
     shift 2
-    LC_ALL=C comm -13 "$base" "$cur" | awk -v skip="$(printf '%s\n' "$@")" '
-        BEGIN { n = split(skip, s, "\n"); for (i = 1; i <= n; i++) if (s[i] != "") ign[s[i]] = 1 }
+    # Through the environment, not -v: BSD awk rejects a newline in a -v value.
+    LC_ALL=C comm -13 "$base" "$cur" | _VAJE_SKIP="$(printf '%s\n' "$@")" awk '
+        BEGIN { n = split(ENVIRON["_VAJE_SKIP"], s, "\n"); for (i = 1; i <= n; i++) if (s[i] != "") ign[s[i]] = 1 }
         { p = $0; sub(/^\.\//, "", p); if (p == "" || p == ".") next; order[++k] = p; isnew[p] = 1 }
         END {
             for (i = 1; i <= k; i++) {
