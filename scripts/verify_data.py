@@ -30,6 +30,7 @@ EXPECTED_VCF_SAMPLES = 20
 EXPECTED_FASTQ = {"session1": 2, "session2": 12, "session3": 10, "session5": 20}
 REQUIRED_INPUTS = (
     "session2/escherichia_coli_transcriptome.fasta",
+    "session2/ground_truth_de_genes.tsv",
     "session3/ecoli_ref_region.fasta",
     "session4/population_structure.vcf",
     "session4/sample_metadata.tsv",

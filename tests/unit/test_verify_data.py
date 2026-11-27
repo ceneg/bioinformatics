@@ -150,6 +150,14 @@ class TestRepairInGit(Fixture):
         self.assertFalse(ok)
 
 
+class TestConstants(unittest.TestCase):
+    """The real completeness lists (the Fixture replaces them)."""
+
+    def test_08d_every_read_input_is_required(self) -> None:
+        # Session 2 optional task 3 reads the ground truth; a zip download has no repair.
+        self.assertIn("session2/ground_truth_de_genes.tsv", vd.REQUIRED_INPUTS)
+
+
 class TestOutsideGit(Fixture):
 
     in_git = False
