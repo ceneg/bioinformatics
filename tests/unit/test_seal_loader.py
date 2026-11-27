@@ -99,6 +99,17 @@ class SealLoader(unittest.TestCase):
         self.assertEqual(self.run_script("seal_extended.sh", key=KEY).returncode, 0)
         self.assertNotEqual(self.enc.read_bytes(), before)
 
+    def test_8_stale_enc_is_refused_where_source_exists(self) -> None:
+        self.seal()
+        self.src.write_text(SOURCE + "echo newer\n", encoding="utf-8")
+        r = self.run_script("test_extended.sh", key=KEY)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertNotIn("ran", r.stdout)
+        self.assertIn("seal_extended.sh", r.stderr)
+        self.src.unlink()  # a clone without the source (student, ~/test/) still runs
+        r = self.run_script("test_extended.sh", key=KEY)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
     def test_6_key_with_space_and_dollar_round_trips(self) -> None:
         self.seal()
         r = self.run_script("test_extended.sh", key=KEY)

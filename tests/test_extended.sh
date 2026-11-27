@@ -74,6 +74,13 @@ if ! head -n 1 "$TMP" | grep -q '^#!/usr/bin/env bash'; then
     exit 3
 fi
 
+# Where the test is authored, the plain source must be what was sealed: otherwise
+# this run tests an old .enc while its sync check reads the newer source on disk.
+if [ -f tests/test_extended_src.sh ] && ! cmp -s tests/test_extended_src.sh "$TMP"; then
+    echo "[NAPAKA] $ENC ni usklajena s tests/test_extended_src.sh. Najprej poženite: bash tests/seal_extended.sh" >&2
+    exit 1
+fi
+
 # The script runs from a temporary file, so pass the repository path explicitly.
 # Run it without the key in its environment, so no child process inherits it.
 export VAJE_REPO_ROOT="$REPO_ROOT"
