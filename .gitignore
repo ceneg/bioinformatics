@@ -18,9 +18,18 @@ README.private.md
 scripts/data_generation/
 tests/test_extended_src.sh
 
-# Agent setup (2026-10-01): shared agent config is committed; per-user state is not
+# Agent per-user state (all agent files are ignored: see the coding-agent block)
 .claude/settings.local.json
 CLAUDE.local.md
 
 # Agent state: dev/memory.md (short index), notes and log. Local only.
 dev/
+
+# Coding-agent files are local only and never committed: instructions, rules,
+# skills, settings, authorship hooks (core.hooksPath=.githooks) and agent state
+# (dev/: memory.md index, log.md, topic notes).
+AGENTS.md
+CLAUDE.md
+.agents/
+.claude/
+.githooks/
