@@ -17,9 +17,9 @@ import zlib
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA_DIR = REPO_ROOT / "data"
 
-# Session 5 samples 9 and 10 are deliberately shallow (~500-800 reads); every
-# other FASTQ should carry at least 1000 records.
-LOW_DEPTH_SAMPLES = ("Sample9", "Sample10")
+# Two session 5 samples taken during antibiotics are deliberately shallow
+# (~600-700 reads); every other FASTQ should carry at least 1000 records.
+LOW_DEPTH_SAMPLES = ("P03-D07", "P06-D07")
 MIN_RECORDS_DEFAULT = 1000
 MIN_RECORDS_LOW_DEPTH = 500
 
@@ -27,7 +27,7 @@ EXPECTED_VCF_VARIANTS = 500
 EXPECTED_VCF_SAMPLES = 20
 
 # Completeness, checked with or without git (a zip download has no repair).
-EXPECTED_FASTQ = {"session1": 2, "session2": 12, "session3": 10, "session5": 20}
+EXPECTED_FASTQ = {"session1": 2, "session2": 12, "session3": 10, "session5": 48}
 REQUIRED_INPUTS = (
     "session2/escherichia_coli_transcriptome.fasta",
     "session2/ground_truth_de_genes.tsv",

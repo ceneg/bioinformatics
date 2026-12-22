@@ -1,11 +1,25 @@
-sample-id	group
-Sample1	Group1
-Sample2	Group1
-Sample3	Group1
-Sample4	Group1
-Sample5	Group1
-Sample6	Group2
-Sample7	Group2
-Sample8	Group2
-Sample9	Group2
-Sample10	Group2
+sample-id	subject	timepoint	day	treatment	diet	sex
+P01-D00	P01	before	0	spontaneous	omnivore	F
+P01-D07	P01	antibiotic	7	spontaneous	omnivore	F
+P01-D28	P01	recovery	28	spontaneous	omnivore	F
+P02-D00	P02	before	0	autoFMT	omnivore	M
+P02-D07	P02	antibiotic	7	autoFMT	omnivore	M
+P02-D28	P02	recovery	28	autoFMT	omnivore	M
+P03-D00	P03	before	0	spontaneous	plant-based	M
+P03-D07	P03	antibiotic	7	spontaneous	plant-based	M
+P03-D28	P03	recovery	28	spontaneous	plant-based	M
+P04-D00	P04	before	0	autoFMT	plant-based	F
+P04-D07	P04	antibiotic	7	autoFMT	plant-based	F
+P04-D28	P04	recovery	28	autoFMT	plant-based	F
+P05-D00	P05	before	0	spontaneous	omnivore	M
+P05-D07	P05	antibiotic	7	spontaneous	omnivore	M
+P05-D28	P05	recovery	28	spontaneous	omnivore	M
+P06-D00	P06	before	0	autoFMT	omnivore	F
+P06-D07	P06	antibiotic	7	autoFMT	omnivore	F
+P06-D28	P06	recovery	28	autoFMT	omnivore	F
+P07-D00	P07	before	0	spontaneous	plant-based	F
+P07-D07	P07	antibiotic	7	spontaneous	plant-based	F
+P07-D28	P07	recovery	28	spontaneous	plant-based	F
+P08-D00	P08	before	0	autoFMT	plant-based	M
+P08-D07	P08	antibiotic	7	autoFMT	plant-based	M
+P08-D28	P08	recovery	28	autoFMT	plant-based	M

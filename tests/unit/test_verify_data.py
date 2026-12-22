@@ -190,13 +190,13 @@ class TestOutsideGit(Fixture):
     def test_09_low_depth_threshold_table(self) -> None:
         raw = self.data / "session5" / "raw_reads"
         raw.mkdir(parents=True)
-        (raw / "Sample9_R1.fastq.gz").write_bytes(fastq_bytes(600))
+        (raw / "P03-D07_R1.fastq.gz").write_bytes(fastq_bytes(600))
         ok, _ = self.run_quiet(vd.verify_fastq_files)
-        self.assertTrue(ok, "Sample9 with 600 records must pass")
-        (raw / "Sample1_R1.fastq.gz").write_bytes(fastq_bytes(600))
+        self.assertTrue(ok, "P03-D07 with 600 records must pass")
+        (raw / "P01-D00_R1.fastq.gz").write_bytes(fastq_bytes(600))
         ok, out = self.run_quiet(vd.verify_fastq_files)
-        self.assertFalse(ok, "Sample1 with 600 records must fail")
-        self.assertIn("Sample1_R1.fastq.gz: only 600 records", out)
+        self.assertFalse(ok, "P01-D00 with 600 records must fail")
+        self.assertIn("P01-D00_R1.fastq.gz: only 600 records", out)
 
     def test_10a_vcf_with_499_variants_fails(self) -> None:
         self.vcf.write_text(vcf_text(variants=499))
