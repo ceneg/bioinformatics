@@ -33,13 +33,15 @@ pca_df <- data.frame(
   Sample = indNames(gen_data),
   PC1 = pca$li$Axis1,
   PC2 = pca$li$Axis2,
-  Family = pop(gen_data)
+  Family = pop(gen_data),
+  Village = metadata$village
 )
 
 dir.create("session4_plots", showWarnings = FALSE)
 png("session4_plots/pca_plot.png", width = 800, height = 600)
-ggplot(pca_df, aes(x = PC1, y = PC2, color = Family, label = Sample)) +
+ggplot(pca_df, aes(x = PC1, y = PC2, color = Family, shape = Village, label = Sample)) +
   geom_point(size = 4, alpha = 0.8) +
+  geom_text(size = 3, vjust = ifelse(pca_df$Family %in% c("FamilyB", "FamilyD"), 2.2, -1.2), show.legend = FALSE) +
   theme_minimal() +
   labs(title = "PCA of Genomic Variants")
 dev.off()
